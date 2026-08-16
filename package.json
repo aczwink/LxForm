@@ -1,0 +1,30 @@
+{
+  "name": "@aczwink/lxform",
+  "version": "1.0.0",
+  "description": "Declarative configuration of Linux machines inspired by Terraform",
+  "bin": "dist/cli.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "nodemon --exec \"tsc\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aczwink/LxForm.git"
+  },
+  "keywords": [],
+  "author": "Amir Czwink",
+  "license": "AGPL-3.0",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/aczwink/LxForm/issues"
+  },
+  "homepage": "https://github.com/aczwink/LxForm#readme",
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "nodemon": "^3.1.14",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "cmd-ts": "^0.15.0"
+  }
+}
