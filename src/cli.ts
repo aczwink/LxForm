@@ -20,12 +20,14 @@ import { subcommands, run } from "cmd-ts";
 
 import { planCommand } from "./commands/plan";
 import { applyCommand } from "./commands/apply";
+import { destroyCommand } from "./commands/destroy";
 
 const app = subcommands({
     name: "lxform",
     
     cmds: {
         apply: applyCommand,
+        destroy: destroyCommand,
         plan: planCommand,
     },
 });

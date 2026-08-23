@@ -16,21 +16,36 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
-import { command, option, oneOf } from "cmd-ts";
+import { GlobalInjector } from "@aczwink/acts-util-node";
+import { command, flag, option, string } from "cmd-ts";
+import { StateService } from "../services/StateService";
+import { RealizationService } from "../services/RealizationService";
+import { CommandTracingManager, StandardStreamsCommandTracingHandler } from "@aczwink/node-lxkit";
 
 export const applyCommand = command({
     name: "apply",
     description: "Rollout",
 
     args: {
-        environment: option({
-            long: "environment",
-            short: "e",
-            type: oneOf(["dev", "test", "prod"])
+        configPath: option({
+            long: "config",
+            short: "c",
+            type: string,
+            defaultValue() {
+                return process.cwd();
+            },
+        }),
+        verbose: flag({
+            long: "verbose",
+            short: "v",
         })
     },
 
     handler: async (args) => {
-        console.log("HANDLER APPLY", args);
+        if(args.verbose)
+            GlobalInjector.Resolve(CommandTracingManager).EnableTracing(new StandardStreamsCommandTracingHandler);
+
+        await GlobalInjector.Resolve(StateService).ReadConfig(args.configPath);
+        await GlobalInjector.Resolve(RealizationService).Apply();
     }
 });

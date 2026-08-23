@@ -25,6 +25,9 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "cmd-ts": "^0.15.0"
+    "@aczwink/acts-util-node": "^1.0.0",
+    "@aczwink/node-lxkit": "file:../node-lxkit",
+    "cmd-ts": "^0.15.0",
+    "yaml": "^2.9.0"
   }
 }

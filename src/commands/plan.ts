@@ -15,25 +15,36 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
-
-import { command, option, oneOf } from "cmd-ts";
+import { command, flag, option, string } from "cmd-ts";
+import { GlobalInjector } from "@aczwink/acts-util-node";
+import { StateService } from "../services/StateService";
+import { CommandTracingManager, StandardStreamsCommandTracingHandler } from "@aczwink/node-lxkit";
+import { RealizationService } from "../services/RealizationService";
 
 export const planCommand = command({
     name: "plan",
     description: "Show rollout steps",
 
     args: {
-        environment: option({
-            long: "environment",
-            short: "e",
-            type: oneOf(["dev", "test", "prod"]),
-            defaultValue(): "dev" {
-                return "dev";
+        configPath: option({
+            long: "config",
+            short: "c",
+            type: string,
+            defaultValue() {
+                return process.cwd();
             },
+        }),
+        verbose: flag({
+            long: "verbose",
+            short: "v",
         })
     },
 
     handler: async (args) => {
-        console.log("HANDLER PLAN", args);
+        if(args.verbose)
+            GlobalInjector.Resolve(CommandTracingManager).EnableTracing(new StandardStreamsCommandTracingHandler);
+        
+        await GlobalInjector.Resolve(StateService).ReadConfig(args.configPath);
+        await GlobalInjector.Resolve(RealizationService).Plan();
     }
 });
