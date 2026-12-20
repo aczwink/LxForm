@@ -16,24 +16,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 import { Instantiatable } from "@aczwink/acts-util-core";
-import { CommandTracingManager, ConnectionsManager, MachineContext, PackageManager, UsersManager } from "@aczwink/node-lxkit";
+import { ConnectionsManager, MachineContext } from "@aczwink/node-lxkit";
 import { GlobalInjector, Injectable } from "@aczwink/acts-util-node";
 import { PackagesController } from "../controllers/PackagesController";
 import { StateService } from "./StateService";
-
-//TODO FIX THIS
-import { DistroInfoService } from "@aczwink/node-lxkit/dist/services/DistroInfoService";
-import { CommandExecutor } from "@aczwink/node-lxkit/dist/services/CommandExecutor";
-import { CommandService } from "@aczwink/node-lxkit/dist/services/CommandService";
 import { UsersController } from "../controllers/UsersController";
 import { Controller, ResourceStatus } from "../Controller";
-GlobalInjector.RegisterProvider(CommandExecutor, CommandExecutor);
-GlobalInjector.RegisterProvider(CommandService, CommandService);
-GlobalInjector.RegisterProvider(CommandTracingManager, CommandTracingManager);
-GlobalInjector.RegisterProvider(DistroInfoService, DistroInfoService);
-GlobalInjector.RegisterProvider(ConnectionsManager, ConnectionsManager);
-GlobalInjector.RegisterProvider(PackageManager, PackageManager);
-GlobalInjector.RegisterProvider(UsersManager, UsersManager);
 
 const controllers: Instantiatable<Controller<any>>[] = [
     PackagesController,
@@ -59,7 +47,7 @@ export class RealizationService
 
         for (const controller of controllers)
         {
-            const instance = GlobalInjector.Resolve(controller);
+            const instance = GlobalInjector().Resolve(controller);
             const diff = await this.Diff(context, instance);
 
             if(diff.add.length > 0)
@@ -101,7 +89,7 @@ export class RealizationService
 
         for (const controller of controllers)
         {
-            const instance = GlobalInjector.Resolve(controller);
+            const instance = GlobalInjector().Resolve(controller);
 
             const realizedObjects = instance.SelectObjects(realizedState) ?? [];
             const realizedNames = realizedObjects.map(x => instance.SelectName(x));
@@ -127,7 +115,7 @@ export class RealizationService
 
         for (const controller of controllers)
         {
-            const instance = GlobalInjector.Resolve(controller);
+            const instance = GlobalInjector().Resolve(controller);
             const diff = await this.Diff(context, instance);
 
             console.log(instance.resourceTypeNames + ":");

@@ -43,9 +43,9 @@ export const applyCommand = command({
 
     handler: async (args) => {
         if(args.verbose)
-            GlobalInjector.Resolve(CommandTracingManager).EnableTracing(new StandardStreamsCommandTracingHandler);
+            GlobalInjector().Resolve(CommandTracingManager).EnableTracing(new StandardStreamsCommandTracingHandler);
 
-        await GlobalInjector.Resolve(StateService).ReadConfig(args.configPath);
-        await GlobalInjector.Resolve(RealizationService).Apply();
+        await GlobalInjector().Resolve(StateService).ReadConfig(args.configPath);
+        await GlobalInjector().Resolve(RealizationService).Apply();
     }
 });

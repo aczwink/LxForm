@@ -61,7 +61,28 @@ export class StateService
     public async ReadConfig(configDirPath: string)
     {
         this.realizedStatePath = path.join(configDirPath, "lxform-state.json");
+        
+        await this.ReadConfigDirectory(configDirPath);
 
+        const profiles = this.targetStateDefs.find(x => x.profiles !== undefined);
+        if(profiles === undefined)
+            throw new Error("No machine profile exists.");
+        if(profiles.profiles?.length === 1)
+            this._machineProfile = profiles.profiles[0]!;
+    }
+
+    public async ViewRealizedState()
+    {
+        const lock = await this.realizedState.Lock();
+        const value = lock.value;
+        lock.Release();
+
+        return value;
+    }
+
+    //Private methods
+    private async ReadConfigDirectory(configDirPath: string)
+    {
         const children = await fs.promises.readdir(configDirPath, "utf-8");
         for (const child of children)
         {
@@ -79,7 +100,7 @@ export class StateService
             }
 
             if(stats.isDirectory())
-                await this.ReadConfig(childPath);
+                await this.ReadConfigDirectory(childPath);
             else
             {
                 const data = await fs.promises.readFile(childPath, "utf-8");
@@ -88,19 +109,6 @@ export class StateService
                 this.targetStateDefs.push(parsed);
             }
         }
-
-        const profiles = this.targetStateDefs.find(x => x.profiles !== undefined)!;
-        if(profiles.profiles?.length === 1)
-            this._machineProfile = profiles.profiles[0]!;
-    }
-
-    public async ViewRealizedState()
-    {
-        const lock = await this.realizedState.Lock();
-        const value = lock.value;
-        lock.Release();
-
-        return value;
     }
 
     //State

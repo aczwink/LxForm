@@ -20,14 +20,14 @@
   },
   "homepage": "https://github.com/aczwink/LxForm#readme",
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.12",
     "nodemon": "^3.1.14",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@aczwink/acts-util-node": "^1.0.0",
-    "@aczwink/node-lxkit": "file:../node-lxkit",
+    "@aczwink/acts-util-node": "^1.1.2",
+    "@aczwink/node-lxkit": "^1.0.0",
     "cmd-ts": "^0.15.0",
-    "yaml": "^2.9.0"
+    "yaml": "^2.9.1"
   }
 }
