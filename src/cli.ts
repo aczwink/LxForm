@@ -22,6 +22,7 @@ import { planCommand } from "./commands/plan";
 import { applyCommand } from "./commands/apply";
 import { destroyCommand } from "./commands/destroy";
 import { createInstallerCommand } from "./commands/create-installer";
+import { secretsCommands } from "./commands/secrets";
 
 const app = subcommands({
     name: "lxform",
@@ -31,6 +32,7 @@ const app = subcommands({
         "create-installer": createInstallerCommand,
         destroy: destroyCommand,
         plan: planCommand,
+        secrets: secretsCommands,
     },
 });
 

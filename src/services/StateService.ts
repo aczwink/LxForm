@@ -26,11 +26,8 @@ export class StateService
 {
     constructor()
     {
-        this._machineProfile = {
-            hostName: "",
-            password: "",
-            userName: "",
-        };
+        this.combinedTargetState = {};
+        this._machineProfile = null;
         this.realizedState = new LockedProperty({});
         this.realizedStatePath = "";
         this.targetStateDefs = [];
@@ -39,12 +36,14 @@ export class StateService
     //Properties
     public get machineProfile()
     {
-        return this._machineProfile;
+        if(this._machineProfile === null)
+            throw new Error("Machine profile not set.");
+        return this._machineProfile!;
     }
 
     public get targetState()
     {
-        return this.targetStateDefs;
+        return this.combinedTargetState;
     }
 
     //Public methods
@@ -64,11 +63,9 @@ export class StateService
         
         await this.ReadConfigDirectory(configDirPath);
 
-        const profiles = this.targetStateDefs.find(x => x.profiles !== undefined);
-        if(profiles === undefined)
-            throw new Error("No machine profile exists.");
-        if(profiles.profiles?.length === 1)
-            this._machineProfile = profiles.profiles[0]!;
+        this.combinedTargetState = this.ComputeCombinedState();
+        if(this.combinedTargetState.profiles?.length === 1)
+            this._machineProfile = this.combinedTargetState.profiles[0]!;
     }
 
     public async ViewRealizedState()
@@ -81,6 +78,33 @@ export class StateService
     }
 
     //Private methods
+    private ComputeCombinedState()
+    {
+        function combine_arrays(result: TargetStateDefinition, a: TargetStateDefinition, b: TargetStateDefinition, key: keyof TargetStateDefinition)
+        {
+            const v1 = a[key];
+            const v2 = b[key];
+            if((v1 !== undefined) && (v2 !== undefined))
+                (result as any)[key] = v1.concat(v2);
+            else
+                (result as any)[key] = v1 ?? v2;
+        }
+
+        function combine(a: TargetStateDefinition, b: TargetStateDefinition)
+        {
+            const result: TargetStateDefinition = {};
+
+            combine_arrays(result, a, b, "packages");
+            combine_arrays(result, a, b, "profiles");
+            combine_arrays(result, a, b, "services");
+            combine_arrays(result, a, b, "users");
+
+            return result;
+        }
+
+        return this.targetStateDefs.reduce(combine, {});
+    }
+
     private async ReadConfigDirectory(configDirPath: string)
     {
         const children = await fs.promises.readdir(configDirPath, "utf-8");
@@ -106,13 +130,16 @@ export class StateService
                 const data = await fs.promises.readFile(childPath, "utf-8");
                 const parsed = yaml.parse(data);
 
+                //TODO: validate data against schema
+
                 this.targetStateDefs.push(parsed);
             }
         }
     }
 
     //State
-    private _machineProfile: MachineProfile;
+    private combinedTargetState: TargetStateDefinition;
+    private _machineProfile: MachineProfile | null;
     private realizedStatePath: string;
     private realizedState: LockedProperty<TargetStateDefinition>;
     private targetStateDefs: TargetStateDefinition[];

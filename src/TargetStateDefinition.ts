@@ -16,16 +16,33 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * */
 
+interface MachineDiskTargetStateDefinition
+{
+    rootDisk: true;
+    selector: {
+        size: number;
+    };
+}
+
 export interface MachineProfile
 {
+    disks: MachineDiskTargetStateDefinition[];
     hostName: string;
-    userName: string;
-    password: string;
+    rootDiskEncryptionSecret: string;
+    timeZone: string;
+    type: "physical-x86_64-intel" | "virtual";
+}
+
+export interface ServiceTargetStateDefinition
+{
+    name: string;
+    state: "enabled";
 }
 
 export interface UserTargetStateDefinition
 {
     name: string;
+    systemGroups?: string[];
     uid: number;
 }
 
@@ -33,5 +50,6 @@ export interface TargetStateDefinition
 {
     packages?: string[];
     profiles?: MachineProfile[];
+    services?: ServiceTargetStateDefinition[];
     users?: UserTargetStateDefinition[];
 }

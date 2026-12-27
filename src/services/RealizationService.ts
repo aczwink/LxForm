@@ -22,9 +22,11 @@ import { PackagesController } from "../controllers/PackagesController";
 import { StateService } from "./StateService";
 import { UsersController } from "../controllers/UsersController";
 import { Controller, ResourceStatus } from "../Controller";
+import { ServicesController } from "../controllers/ServicesController";
 
 const controllers: Instantiatable<Controller<any>>[] = [
     PackagesController,
+    ServicesController,
     UsersController,
 ];
 
@@ -38,12 +40,7 @@ export class RealizationService
     //Public methods
     public async Apply()
     {
-        const profile = this.stateService.machineProfile;
-        const context = await this.connectionsManager.CreateSSHConnection({
-            host: profile.hostName,
-            password: profile.password,
-            userName: profile.userName
-        });
+        const context = await this.connectionsManager.CreateConnectionToLocalhost();
 
         for (const controller of controllers)
         {
@@ -78,12 +75,7 @@ export class RealizationService
 
     public async Destroy()
     {
-        const profile = this.stateService.machineProfile;
-        const context = await this.connectionsManager.CreateSSHConnection({
-            host: profile.hostName,
-            password: profile.password,
-            userName: profile.userName
-        });
+        const context = await this.connectionsManager.CreateConnectionToLocalhost();
 
         const realizedState = await this.stateService.ViewRealizedState();
 
@@ -104,12 +96,7 @@ export class RealizationService
 
     public async Plan()
     {
-        const profile = this.stateService.machineProfile;
-        const context = await this.connectionsManager.CreateSSHConnection({
-            host: profile.hostName,
-            password: profile.password,
-            userName: profile.userName
-        });
+        const context = await this.connectionsManager.CreateConnectionToLocalhost();
 
         console.log("The following changes would be performed:");
 
@@ -150,7 +137,8 @@ export class RealizationService
 
     private async Diff<T>(context: MachineContext, instance: Controller<T>)
     {
-        const desiredResources = this.stateService.targetState.Values().Map(x => instance.SelectObjects(x)?.Values()).NotUndefined().Flatten().ToMap(x => instance.SelectName(x), x => x);
+        const objects = instance.SelectObjects(this.stateService.targetState) ?? [];
+        const desiredResources = objects.Values().ToMap(x => instance.SelectName(x), x => x);
         const desiredNames = desiredResources.Entries().Map(x => x.key).ToSet();
 
         const add: T[] = [];
