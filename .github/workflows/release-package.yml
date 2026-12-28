@@ -38,6 +38,7 @@ jobs:
       - name: Publish package to npmjs.org
         run: |
           npm pkg set name=lxform-cli
+          npm pkg delete bin
           npm pkg set bin.lxform=./dist-npmjs/cli.js
           npm pkg set 'files[0]=dist-npmjs'
           npm pkg delete dependencies.@aczwink/acts-util-core
