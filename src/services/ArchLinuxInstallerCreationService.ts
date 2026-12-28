@@ -18,12 +18,12 @@
 import yaml from "yaml";
 import { Injectable } from "@aczwink/acts-util-node";
 import { StateService } from "./StateService";
-import { UserTargetStateDefinition } from "../TargetStateDefinition";
+import { SerializedTargetStateDefinitions } from "../SerializedTargetStateDefinitions";
 
 interface InstallerConfiguration
 {
     hostName: string;
-    installationUser: UserTargetStateDefinition;
+    installationUser: SerializedTargetStateDefinitions.Newest_User;
     installFirmware: boolean;
     rootDiskEncryptionSecret: string;
     rootDiskSize: number;
@@ -48,7 +48,7 @@ type InstallerStep = CommandsInstallerStep | ScriptCodeInstallerStep;
  * and https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system#LUKS_on_a_partition
  */
 @Injectable
-export class InstallerCreationService
+export class ArchLinuxInstallerCreationService
 {
     constructor(private stateService: StateService)
     {
@@ -124,8 +124,12 @@ export class InstallerCreationService
                     //enable sudo
                     'pacman -S --noconfirm sudo',
                     "echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-lxform",
+                ]
+            },
+            {
+                commands: [
                     'pacman -S --noconfirm npm',
-                    //TODO: install lxform such that user can apply
+                    'npm i -g lxform-cli',
                 ]
             }
         ];

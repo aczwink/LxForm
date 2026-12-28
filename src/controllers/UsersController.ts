@@ -18,12 +18,12 @@
 
 import { Injectable } from "@aczwink/acts-util-node";
 import { MachineContext } from "@aczwink/node-lxkit/dist/model/MachineContext";
-import { Controller, ResourceStatus } from "../Controller";
+import { Controller } from "../Controller";
 import { UsersManager } from "@aczwink/node-lxkit";
-import { TargetStateDefinition, UserTargetStateDefinition } from "../TargetStateDefinition";
+import { SerializedTargetStateDefinitions } from "../SerializedTargetStateDefinitions";
 
 @Injectable
-export class UsersController implements Controller<UserTargetStateDefinition>
+export class UsersController implements Controller<SerializedTargetStateDefinitions.Newest_User>
 {
     constructor(private usersManager: UsersManager)
     {
@@ -35,42 +35,45 @@ export class UsersController implements Controller<UserTargetStateDefinition>
         return "Users";
     }
 
+    public get targetStateDefinitionsDocumentKey(): "users"
+    {
+        return "users";
+    }
+
     //Public methods
-    public async CreateResources(context: MachineContext, resourceDefinitions: UserTargetStateDefinition[]): Promise<void>
+    public async CreateResources(context: MachineContext, resourceDefinitions: SerializedTargetStateDefinitions.Newest_User[]): Promise<void>
     {
         for (const user of resourceDefinitions)
             await this.usersManager.CreateUser(context, user.uid, user.name);
     }
 
-    public async DestroyResources(context: MachineContext, resourceNames: string[]): Promise<void>
+    public async DestroyResources(context: MachineContext, resourceDefinitions: SerializedTargetStateDefinitions.Newest_User[]): Promise<void>
     {
-        for (const userName of resourceNames)
-            await this.usersManager.DeleteUser(context, userName);
+        for (const resourceDefinition of resourceDefinitions)
+            await this.usersManager.DeleteUser(context, resourceDefinition.name);
     }
 
-    public ModifyState(state: TargetStateDefinition, resourceDefinitions: UserTargetStateDefinition[]): void
+    public ModifyResource(context: MachineContext, from: SerializedTargetStateDefinitions.Newest_User, to: SerializedTargetStateDefinitions.Newest_User): Promise<void>
     {
-        state.users = resourceDefinitions;
+        throw new Error("Method not implemented.");
     }
 
-    public SelectName(definition: UserTargetStateDefinition): string
+    public async RetrieveResource(context: MachineContext, resourceName: string): Promise<SerializedTargetStateDefinitions.Newest_User | null>
     {
-        return definition.name;
-    }
-
-    public SelectObjects(targetStateDefinition: TargetStateDefinition): UserTargetStateDefinition[] | undefined
-    {
-        return targetStateDefinition.users;
-    }
-
-    public async TestResourceStatus(context: MachineContext, resourceDefinition: UserTargetStateDefinition): Promise<ResourceStatus>
-    {
-        const uid = await this.usersManager.QueryUserId(context, resourceDefinition.name);
+        const uid = await this.usersManager.QueryUserId(context, resourceName);
         if(uid === undefined)
-            return ResourceStatus.Missing;
-        else if(uid !== resourceDefinition.uid)
-            return ResourceStatus.IsMisconfigured;
+            return null;
 
-        return ResourceStatus.IsCorrectlyConfigured;
+        return {
+            name: resourceName,
+            systemGroups: null, //TODO FETCH THEM
+            uid,
+            version: 1
+        };
+    }
+
+    public SelectResourceName(resourceDefinition: SerializedTargetStateDefinitions.Newest_User): string
+    {
+        return resourceDefinition.name;
     }
 }

@@ -17,23 +17,16 @@
  * */
 
 import { MachineContext } from "@aczwink/node-lxkit";
-import { TargetStateDefinition } from "./TargetStateDefinition";
+import { SerializedTargetStateDefinitions } from "./SerializedTargetStateDefinitions";
 
-export enum ResourceStatus
-{
-    Missing,
-    IsCorrectlyConfigured,
-    IsMisconfigured,
-}
-
-export interface Controller<T>
+export interface Controller<NewestSerializedTargetStateDefinitionType>
 {
     readonly resourceTypeNames: string;
+    readonly targetStateDefinitionsDocumentKey: Exclude<keyof SerializedTargetStateDefinitions.Newest_Document, "version">;
 
-    CreateResources(context: MachineContext, resourceDefinitions: T[]): Promise<void>;
-    DestroyResources(context: MachineContext, resourceNames: string[]): Promise<void>;
-    ModifyState(state: TargetStateDefinition, resourceDefinitions: T[]): void;
-    SelectName(resourceDefinition: T): string;
-    SelectObjects(targetStateDefinition: TargetStateDefinition): T[] | undefined;
-    TestResourceStatus(context: MachineContext, resourceDefinition: T): Promise<ResourceStatus>;
+    CreateResources(context: MachineContext, resourceDefinitions: NewestSerializedTargetStateDefinitionType[]): Promise<void>;
+    DestroyResources(context: MachineContext, resourceDefinitions: NewestSerializedTargetStateDefinitionType[]): Promise<void>;
+    ModifyResource(context: MachineContext, from: NewestSerializedTargetStateDefinitionType, to: NewestSerializedTargetStateDefinitionType): Promise<void>;
+    RetrieveResource(context: MachineContext, resourceName: string): Promise<NewestSerializedTargetStateDefinitionType | null>;
+    SelectResourceName(resourceDefinition: NewestSerializedTargetStateDefinitionType): string;
 }

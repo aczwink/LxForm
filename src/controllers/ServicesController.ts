@@ -18,11 +18,11 @@
 
 import { Injectable } from "@aczwink/acts-util-node";
 import { MachineContext, SystemDManager } from "@aczwink/node-lxkit";
-import { Controller, ResourceStatus } from "../Controller";
-import { ServiceTargetStateDefinition, TargetStateDefinition } from "../TargetStateDefinition";
+import { Controller } from "../Controller";
+import { SerializedTargetStateDefinitions } from "../SerializedTargetStateDefinitions";
 
 @Injectable
-export class ServicesController implements Controller<ServiceTargetStateDefinition>
+export class ServicesController implements Controller<SerializedTargetStateDefinitions.Newest_Service>
 {
     constructor(private systemDManager: SystemDManager)
     {
@@ -34,47 +34,53 @@ export class ServicesController implements Controller<ServiceTargetStateDefiniti
         return "Services";
     }
 
+    public get targetStateDefinitionsDocumentKey(): "services"
+    {
+        return "services";
+    }
+
     //Public methods
-    public async CreateResources(context: MachineContext, resourceDefinitions: ServiceTargetStateDefinition[]): Promise<void>
+    public async CreateResources(context: MachineContext, resourceDefinitions: SerializedTargetStateDefinitions.Newest_Service[]): Promise<void>
     {
         for (const rd of resourceDefinitions)
         {
             if(rd.state === "enabled")
                 await this.systemDManager.EnableService(context, rd.name);
+            else
+                throw new Error("TODO: implement me");
             //await this.systemDManager.DisableService(context, rd.name); //TODO
         }
     }
 
-    public async DestroyResources(context: MachineContext, resourceNames: string[]): Promise<void>
+    public async DestroyResources(context: MachineContext, resourceDefinitions: SerializedTargetStateDefinitions.Newest_Service[]): Promise<void>
     {
-        //TODO: capture the original state
+        //TODO
         throw new Error("TODO: implement me");
     }
 
-    public ModifyState(state: TargetStateDefinition, resourceDefinitions: ServiceTargetStateDefinition[]): void
+    public async ModifyResource(context: MachineContext, from: SerializedTargetStateDefinitions.Newest_Service, to: SerializedTargetStateDefinitions.Newest_Service): Promise<void>
     {
-        state.services = resourceDefinitions;
+        if(to.state === "enabled")
+            await this.systemDManager.EnableService(context, to.name);
+        else
+            throw new Error("TODO: implement me");
     }
 
-    public SelectName(definition: ServiceTargetStateDefinition): string
+    public async RetrieveResource(context: MachineContext, resourceName: string): Promise<SerializedTargetStateDefinitions.Newest_Service | null>
     {
-        return definition.name;
+        const isEnabled = await this.systemDManager.IsServiceEnabled(context, resourceName);
+
+        if(isEnabled === null)
+            return null;
+        
+        return {
+            name: resourceName,
+            state: isEnabled ? "enabled" : "disabled"
+        };
     }
 
-    public SelectObjects(targetStateDefinition: TargetStateDefinition): ServiceTargetStateDefinition[] | undefined
+    public SelectResourceName(resourceDefinition: SerializedTargetStateDefinitions.Newest_Service): string
     {
-        return targetStateDefinition.services;
-    }
-
-    public async TestResourceStatus(context: MachineContext, resourceDefinition: ServiceTargetStateDefinition): Promise<ResourceStatus>
-    {
-        const isEnabled = await this.systemDManager.IsServiceEnabled(context, resourceDefinition.name);
-        const shouldBeEnabled = resourceDefinition.state === "enabled";
-
-        if(isEnabled === shouldBeEnabled)
-            return ResourceStatus.IsCorrectlyConfigured;
-        if((isEnabled === null) && shouldBeEnabled)
-            return ResourceStatus.Missing;
-        return ResourceStatus.IsMisconfigured;
+        return resourceDefinition.name;
     }
 }
