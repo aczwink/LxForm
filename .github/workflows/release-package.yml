@@ -28,6 +28,9 @@ jobs:
           npm run build
         working-directory: ./
 
+      - name: Build npmjs.org distribution
+        run: node esbuild.npmjs.mjs
+
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
@@ -37,5 +40,10 @@ jobs:
       - name: Publish package to npmjs.org
         run: |
           npm pkg set name=lxform-cli
+          npm pkg set bin.lxform=./dist-npmjs/cli.js
+          npm pkg set 'files[0]=dist-npmjs'
+          npm pkg delete dependencies.@aczwink/acts-util-core
+          npm pkg delete dependencies.@aczwink/acts-util-node
+          npm pkg delete dependencies.@aczwink/node-lxkit
           npm publish
         working-directory: ./
