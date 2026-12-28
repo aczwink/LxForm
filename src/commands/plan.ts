@@ -18,8 +18,8 @@
 import { command, flag, option, string } from "cmd-ts";
 import { GlobalInjector } from "@aczwink/acts-util-node";
 import { StateService } from "../services/StateService";
-import { CommandTracingManager, StandardStreamsCommandTracingHandler } from "@aczwink/node-lxkit";
 import { RealizationService } from "../services/RealizationService";
+import { GlobalCLIArgumentsManager } from "../services/GlobalCLIArgumentsManager";
 
 export const planCommand = command({
     name: "plan",
@@ -41,8 +41,7 @@ export const planCommand = command({
     },
 
     handler: async (args) => {
-        if(args.verbose)
-            GlobalInjector().Resolve(CommandTracingManager).EnableTracing(new StandardStreamsCommandTracingHandler);
+        GlobalInjector().Resolve(GlobalCLIArgumentsManager).Configure(args);
         
         await GlobalInjector().Resolve(StateService).ReadConfig(args.configPath);
         await GlobalInjector().Resolve(RealizationService).Plan();

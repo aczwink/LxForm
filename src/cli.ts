@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * LxForm
  * Copyright (C) 2026 Amir Czwink (amir130@hotmail.de)

@@ -17,16 +17,20 @@
  * */
 
 import { GlobalInjector } from "@aczwink/acts-util-node";
-import { command, flag, option, string } from "cmd-ts";
+import { command, flag, oneOf, option, positional, string } from "cmd-ts";
 import { StateService } from "../services/StateService";
-import { CommandTracingManager, StandardStreamsCommandTracingHandler } from "@aczwink/node-lxkit";
-import { InstallerCreationService } from "../services/InstallerCreationService";
+import { ArchLinuxInstallerCreationService } from "../services/ArchLinuxInstallerCreationService";
+import { GlobalCLIArgumentsManager } from "../services/GlobalCLIArgumentsManager";
 
 export const createInstallerCommand = command({
     name: "create-installer",
     description: "Create installation scripts",
 
     args: {
+        distribution: positional({
+            type: oneOf(["arch-linux"]),
+            displayName: "Distribution"
+        }),
         configPath: option({
             long: "config",
             short: "c",
@@ -42,10 +46,15 @@ export const createInstallerCommand = command({
     },
 
     handler: async (args) => {
-        if(args.verbose)
-            GlobalInjector().Resolve(CommandTracingManager).EnableTracing(new StandardStreamsCommandTracingHandler);
-
+        GlobalInjector().Resolve(GlobalCLIArgumentsManager).Configure(args);
+        
         await GlobalInjector().Resolve(StateService).ReadConfig(args.configPath);
-        await GlobalInjector().Resolve(InstallerCreationService).CreateInstaller();
+
+        switch(args.distribution)
+        {
+            case "arch-linux":
+                GlobalInjector().Resolve(ArchLinuxInstallerCreationService).CreateInstaller();
+                break;
+        }
     }
 });

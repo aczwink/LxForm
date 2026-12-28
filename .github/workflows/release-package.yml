@@ -1,4 +1,4 @@
-name: Release to github packages
+name: Release to npmjs.org
 
 on:
   push:
@@ -10,29 +10,39 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      id-token: write
+      packages: read
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           registry-url: https://npm.pkg.github.com/
 
-      - name: Check package.json version vs registry
-        id: version_check
-        uses: dupy-ts/check-package-version@main
-        with:
-          operator: <
-          path: ./
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.GITHUB_TOKEN}}
-
-      - name: Publish package
-        if: steps.version_check.outputs.result == 'true' || steps.version_check.outputs.is-published == 'false'
+      - name: Build package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm ci
           npm run build
+          node esbuild.npmjs.mjs
+        working-directory: ./
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false  # never use caching in release builds
+
+      - name: Publish package to npmjs.org
+        run: |
+          npm pkg set name=lxform-cli
+          npm pkg delete bin
+          npm pkg set bin.lxform=./dist-npmjs/cli.js
+          npm pkg set 'files[0]=dist-npmjs'
+          npm pkg delete dependencies.@aczwink/acts-util-core
+          npm pkg delete dependencies.@aczwink/acts-util-node
+          npm pkg delete dependencies.@aczwink/node-lxkit
           npm publish
         working-directory: ./

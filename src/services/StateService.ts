@@ -17,18 +17,45 @@
  * */
 import fs from "fs";
 import path from "path";
-import yaml from "yaml";
-import { Injectable, LockedProperty } from "@aczwink/acts-util-node";
-import { MachineProfile, TargetStateDefinition } from "../TargetStateDefinition";
+import { Injectable, LockedProperty, ReadObjectFile } from "@aczwink/acts-util-node";
+import { UserTargetStateDefinitions } from "../UserTargetStateDefinitions";
+import { SerializedTargetStateDefinitions } from "../SerializedTargetStateDefinitions";
+
+interface StateFileData
+{
+    realized: SerializedTargetStateDefinitions.AnyVersion_Document;
+    original: SerializedTargetStateDefinitions.AnyVersion_Document;
+}
 
 @Injectable
 export class StateService
 {
     constructor()
     {
-        this.combinedTargetState = {};
+        this.combinedTargetState = {
+            packages: [],
+            profiles: [],
+            services: [],
+            users: [],
+            version: 1
+        };
         this._machineProfile = null;
-        this.realizedState = new LockedProperty({});
+        this.savedState = new LockedProperty({
+            original: {
+                packages: [],
+                profiles: [],
+                services: [],
+                users: [],
+                version: 1
+            },
+            realized: {
+                packages: [],
+                profiles: [],
+                services: [],
+                users: [],
+                version: 1
+            },
+        });
         this.realizedStatePath = "";
         this.targetStateDefs = [];
     }
@@ -47,11 +74,11 @@ export class StateService
     }
 
     //Public methods
-    public async ModifyState(modifier: (state: TargetStateDefinition) => void)
+    public async ModifyState(modifier: (realized: SerializedTargetStateDefinitions.Newest_Document, original: SerializedTargetStateDefinitions.Newest_Document) => void)
     {
-        const lock = await this.realizedState.Lock();
+        const lock = await this.savedState.Lock();
 
-        modifier(lock.value);
+        modifier(lock.value.realized, lock.value.original);
         await fs.promises.writeFile(this.realizedStatePath, JSON.stringify(lock.value));
 
         lock.Release();
@@ -63,14 +90,14 @@ export class StateService
         
         await this.ReadConfigDirectory(configDirPath);
 
-        this.combinedTargetState = this.ComputeCombinedState();
-        if(this.combinedTargetState.profiles?.length === 1)
+        this.combinedTargetState = this.ComputeCombinedSerializedState();
+        if(this.combinedTargetState.profiles.length === 1)
             this._machineProfile = this.combinedTargetState.profiles[0]!;
     }
 
-    public async ViewRealizedState()
+    public async ViewState()
     {
-        const lock = await this.realizedState.Lock();
+        const lock = await this.savedState.Lock();
         const value = lock.value;
         lock.Release();
 
@@ -78,31 +105,50 @@ export class StateService
     }
 
     //Private methods
-    private ComputeCombinedState()
+    private ComputeCombinedSerializedState()
     {
-        function combine_arrays(result: TargetStateDefinition, a: TargetStateDefinition, b: TargetStateDefinition, key: keyof TargetStateDefinition)
+        function combine(a: SerializedTargetStateDefinitions.Newest_Document, b: SerializedTargetStateDefinitions.Newest_Document): SerializedTargetStateDefinitions.Newest_Document
         {
-            const v1 = a[key];
-            const v2 = b[key];
-            if((v1 !== undefined) && (v2 !== undefined))
-                (result as any)[key] = v1.concat(v2);
-            else
-                (result as any)[key] = v1 ?? v2;
+            return {
+                packages: a.packages.concat(b.packages),
+                profiles: a.profiles.concat(b.profiles),
+                services: a.services.concat(b.services),
+                users: a.users.concat(b.users),
+                version: 1
+            };
         }
 
-        function combine(a: TargetStateDefinition, b: TargetStateDefinition)
+        function convert(doc: UserTargetStateDefinitions.Document): SerializedTargetStateDefinitions.Newest_Document
         {
-            const result: TargetStateDefinition = {};
-
-            combine_arrays(result, a, b, "packages");
-            combine_arrays(result, a, b, "profiles");
-            combine_arrays(result, a, b, "services");
-            combine_arrays(result, a, b, "users");
-
-            return result;
+            return {
+                packages: doc.packages?.map(x => ({
+                    name: x,
+                    state: "installed",
+                    version: 1
+                })) ?? [],
+                profiles: doc.profiles?.map(x => ({
+                    version: 1,
+                    disks: x.disks,
+                    hostName: x.hostName,
+                    rootDiskEncryptionSecret: x.rootDiskEncryptionSecret,
+                    timeZone: x.timeZone,
+                    type: x.type,
+                })) ?? [],
+                services: doc.services?.map(x => ({
+                    name: x.name,
+                    state: x.state
+                })) ?? [],
+                users: doc.users?.map(x => ({
+                    version: 1,
+                    name: x.name,
+                    systemGroups: x.systemGroups ?? null,
+                    uid: x.uid,
+                })) ?? [],
+                version: 1
+            };
         }
 
-        return this.targetStateDefs.reduce(combine, {});
+        return this.targetStateDefs.Values().Map(convert).Accumulate(combine);
     }
 
     private async ReadConfigDirectory(configDirPath: string)
@@ -118,17 +164,16 @@ export class StateService
                 const data = await fs.promises.readFile(childPath, "utf-8");
                 const parsed = JSON.parse(data);
                 
-                this.realizedState = new LockedProperty(parsed);
+                this.savedState = new LockedProperty(parsed);
 
                 continue;
             }
 
             if(stats.isDirectory())
                 await this.ReadConfigDirectory(childPath);
-            else
+            else if(child.endsWith(".yml") || child.endsWith(".yaml"))
             {
-                const data = await fs.promises.readFile(childPath, "utf-8");
-                const parsed = yaml.parse(data);
+                const parsed = await ReadObjectFile<UserTargetStateDefinitions.Document>(childPath);
 
                 //TODO: validate data against schema
 
@@ -138,9 +183,9 @@ export class StateService
     }
 
     //State
-    private combinedTargetState: TargetStateDefinition;
-    private _machineProfile: MachineProfile | null;
+    private combinedTargetState: SerializedTargetStateDefinitions.Newest_Document;
+    private _machineProfile: SerializedTargetStateDefinitions.Newest_MachineProfile | null;
     private realizedStatePath: string;
-    private realizedState: LockedProperty<TargetStateDefinition>;
-    private targetStateDefs: TargetStateDefinition[];
+    private savedState: LockedProperty<StateFileData>;
+    private targetStateDefs: UserTargetStateDefinitions.Document[];
 }

@@ -18,11 +18,11 @@
 
 import { Injectable } from "@aczwink/acts-util-node";
 import { MachineContext, PackageManager } from "@aczwink/node-lxkit";
-import { Controller, ResourceStatus } from "../Controller";
-import { TargetStateDefinition } from "../TargetStateDefinition";
+import { Controller } from "../Controller";
+import { SerializedTargetStateDefinitions } from "../SerializedTargetStateDefinitions";
 
 @Injectable
-export class PackagesController implements Controller<string>
+export class PackagesController implements Controller<SerializedTargetStateDefinitions.Newest_Package>
 {
     constructor(private packageManager: PackageManager)
     {
@@ -34,37 +34,42 @@ export class PackagesController implements Controller<string>
         return "Packages";
     }
 
+    public get targetStateDefinitionsDocumentKey(): "packages"
+    {
+        return "packages";
+    }
+
     //Public methods
-    public async CreateResources(context: MachineContext, resourceDefinitions: string[]): Promise<void>
+    public async CreateResources(context: MachineContext, resourceDefinitions: SerializedTargetStateDefinitions.Newest_Package[]): Promise<void>
     {
-        await this.packageManager.InstallPackages(context, resourceDefinitions);
+        await this.packageManager.InstallPackages(context, resourceDefinitions.map(x => x.name));
     }
 
-    public async DestroyResources(context: MachineContext, resourceNames: string[]): Promise<void>
+    public async DestroyResources(context: MachineContext, resourceDefinitions: SerializedTargetStateDefinitions.Newest_Package[]): Promise<void>
     {
-        await this.packageManager.UninstallPackages(context, resourceNames);
+        await this.packageManager.UninstallPackages(context, resourceDefinitions.map(x => x.name));
     }
 
-    public ModifyState(state: TargetStateDefinition, resourceDefinitions: string[]): void
+    public ModifyResource(context: MachineContext, from: SerializedTargetStateDefinitions.Newest_Package, to: SerializedTargetStateDefinitions.Newest_Package): Promise<void>
     {
-        state.packages = resourceDefinitions;
+        throw new Error("Method not implemented.");
     }
 
-    public SelectName(definition: string): string
+    public async RetrieveResource(context: MachineContext, resourceName: string): Promise<SerializedTargetStateDefinitions.Newest_Package | null>
     {
-        return definition;
+        const installed = await this.packageManager.IsPackageInstalled(context, resourceName);
+        if(!installed)
+            return null;
+
+        return {
+            name: resourceName,
+            state: "installed",
+            version: 1,
+        };
     }
 
-    public SelectObjects(targetStateDefinition: TargetStateDefinition): string[] | undefined
+    public SelectResourceName(resourceDefinition: SerializedTargetStateDefinitions.Newest_Package): string
     {
-        return targetStateDefinition.packages;
-    }
-
-    public async TestResourceStatus(context: MachineContext, resourceDefinition: string): Promise<ResourceStatus>
-    {
-        const installed = await this.packageManager.IsPackageInstalled(context, resourceDefinition);
-        if(installed)
-            return ResourceStatus.IsCorrectlyConfigured;
-        return ResourceStatus.Missing;
+        return resourceDefinition.name;
     }
 }
