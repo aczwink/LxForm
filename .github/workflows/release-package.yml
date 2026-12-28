@@ -14,13 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js for npmjs.org
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org/
+          node-version: 20
+          registry-url: https://npm.pkg.github.com/
 
       - name: Publish package to npmjs.org
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         #TODO: enable this
         #if: steps.version_check.outputs.result == 'true' || steps.version_check.outputs.is-published == 'false'
         run: |
