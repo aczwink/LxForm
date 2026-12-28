@@ -26,10 +26,10 @@ jobs:
         run: |
           npm ci
           npm run build
+          
+          node esbuild.npmjs.mjs
+          npm install --save-dev esbuild
         working-directory: ./
-
-      - name: Build npmjs.org distribution
-        run: node esbuild.npmjs.mjs
 
       - uses: actions/setup-node@v6
         with:
