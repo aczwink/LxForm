@@ -21,6 +21,7 @@
   "homepage": "https://github.com/aczwink/LxForm#readme",
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "nodemon": "^3.1.14",
     "typescript": "^7.1.2"
   },

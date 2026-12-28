@@ -26,9 +26,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          
           node esbuild.npmjs.mjs
-          npm install --save-dev esbuild
         working-directory: ./
 
       - uses: actions/setup-node@v6
