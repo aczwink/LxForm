@@ -1,6 +1,6 @@
 {
   "name": "@aczwink/lxform",
-  "version": "1.0.4",
+  "version": "1.0.0",
   "description": "Declarative configuration of Linux machines inspired by Terraform",
   "bin": "dist/cli.js",
   "scripts": {
